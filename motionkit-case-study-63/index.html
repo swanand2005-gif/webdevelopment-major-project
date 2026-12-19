@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MotionKit — Event Registration (Case Study No. 63)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <!-- Subtle preview controls for testing animated states & screenshots -->
+    <nav class="state-toolbar" aria-label="Animation state preview controls">
+      <span class="toolbar-label">Preview state</span>
+      <div class="toolbar-actions">
+        <button type="button" class="toolbar-btn" id="btn-skeleton" aria-pressed="false">Skeleton</button>
+        <button type="button" class="toolbar-btn" id="btn-replay" aria-pressed="true">Replay entrance</button>
+        <button type="button" class="toolbar-btn" id="btn-success" aria-pressed="false">Success</button>
+        <button type="button" class="toolbar-btn" id="btn-reduced" aria-pressed="false">Reduced motion: Off</button>
+      </div>
+    </nav>
+
+    <!-- Hero heading (supplied in HTML) -->
+    <header class="hero">
+      <p class="eyebrow">Student Tech Club &middot; Case Study 63</p>
+      <h1 class="hero-title">Campus Build Night</h1>
+      <p class="hero-subtitle">
+        Reserve a seat for Friday&rsquo;s front-end showcase and live DevTools clinic.
+      </p>
+    </header>
+
+    <!-- Stage holds skeleton placeholder, registration card, and hidden success message -->
+    <section class="registration-stage is-ready" id="stage" aria-label="Event registration">
+      <!-- Task 2: Pulsing loading skeleton placeholder (opacity-only keyframe) -->
+      <div class="skeleton-card" id="skeleton-card" aria-hidden="true">
+        <div class="skeleton-status">Loading registration form&hellip;</div>
+        <div class="skeleton-bar skeleton-heading"></div>
+        <div class="skeleton-bar skeleton-copy"></div>
+
+        <div class="skeleton-field">
+          <div class="skeleton-bar skeleton-label"></div>
+          <div class="skeleton-bar skeleton-input"></div>
+        </div>
+        <div class="skeleton-field skeleton-delay-1">
+          <div class="skeleton-bar skeleton-label"></div>
+          <div class="skeleton-bar skeleton-input"></div>
+        </div>
+        <div class="skeleton-field skeleton-delay-2">
+          <div class="skeleton-bar skeleton-label"></div>
+          <div class="skeleton-bar skeleton-input"></div>
+        </div>
+
+        <div class="skeleton-bar skeleton-button"></div>
+      </div>
+
+      <!-- Task 1 & Task 2: Three-field registration form card with keyframe entrance -->
+      <form class="form-card" id="registration-form" novalidate>
+        <div class="card-header">
+          <h2 class="card-title">Attendee Registration</h2>
+          <p class="card-meta">Friday, 5:30 PM &middot; Innovation Lab 204</p>
+        </div>
+
+        <div class="field-group field-delay-1">
+          <label class="field-label" for="full-name">Full name</label>
+          <div class="field-shell">
+            <input
+              class="field-input"
+              id="full-name"
+              name="fullName"
+              type="text"
+              autocomplete="name"
+              placeholder="Aarav Kulkarni"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field-group field-delay-2">
+          <label class="field-label" for="college-email">College email</label>
+          <div class="field-shell">
+            <input
+              class="field-input"
+              id="college-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="aarav@university.edu"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="field-group field-delay-3">
+          <label class="field-label" for="track-select">Session track</label>
+          <div class="field-shell">
+            <select class="field-input field-select" id="track-select" name="track" required>
+              <option value="css-motion">CSS Motion &amp; Compositing</option>
+              <option value="accessibility">Accessible UI Engineering</option>
+              <option value="devtools">DevTools Performance Profiling</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="validation-note" id="validation-note" role="alert">
+          Enter your name and a valid email address before submitting.
+        </p>
+
+        <button class="submit-btn" id="submit-btn" type="submit">
+          <span class="submit-btn-label">Confirm seat</span>
+        </button>
+      </form>
+
+      <!-- Task 3: Hidden success message supplied in HTML; revealed by toggling .is-visible -->
+      <div
+        class="success-card"
+        id="success-message"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="success-badge" aria-hidden="true">&#10003;</div>
+        <h2 class="success-title">You&rsquo;re registered</h2>
+        <p class="success-copy">
+          Your seat for Campus Build Night is confirmed. Check your inbox for the room pass.
+        </p>
+        <button class="reset-btn" id="reset-btn" type="button">
+          Register another attendee
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

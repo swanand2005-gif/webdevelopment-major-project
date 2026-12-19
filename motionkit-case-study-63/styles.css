@@ -1,0 +1,635 @@
+/* ==========================================================================
+   MotionKit — Case Study No. 63
+   Compositor-only CSS animations:
+   - Strictly animates `transform` and `opacity` (no width/height/top/left).
+   - Every interactive transition completes within 600ms.
+   - Respects `@media (prefers-reduced-motion: reduce)` and the `.reduce-motion`
+     demo toggle class for testing without leaving the page.
+   ========================================================================== */
+
+:root {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-subtle: #dbe3ef;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --border: #d8e0ec;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-ink: #ffffff;
+  --success: #047857;
+  --success-surface: #ecfdf5;
+  --success-border: #a7f3d0;
+  --error: #b91c1c;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --shadow-card: 0 14px 36px rgba(15, 23, 42, 0.08);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-shell {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+}
+
+/* --------------------------------------------------------------------------
+   Preview toolbar (lets evaluators inspect each state & reduced motion)
+   -------------------------------------------------------------------------- */
+.state-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.toolbar-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.toolbar-btn {
+  position: relative;
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transform: translate3d(0, 0, 0);
+  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
+.toolbar-btn:hover {
+  transform: translate3d(0, -1px, 0);
+  opacity: 0.88;
+}
+
+.toolbar-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+.toolbar-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Hero heading (orientation entrance via transform + opacity, <= 600ms)
+   -------------------------------------------------------------------------- */
+.hero {
+  margin-bottom: 24px;
+  animation: heroEntrance 420ms var(--ease-out) both;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.hero-subtitle {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Stage layout (grid overlay prevents layout shift between states)
+   -------------------------------------------------------------------------- */
+.registration-stage {
+  display: grid;
+  grid-template-areas: "stack";
+  align-items: start;
+}
+
+.skeleton-card,
+.form-card,
+.success-card {
+  grid-area: stack;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 28px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+/* --------------------------------------------------------------------------
+   Task 2: Pulsing skeleton placeholder (status feedback while loading)
+   Animates opacity only — zero repaint of geometry.
+   -------------------------------------------------------------------------- */
+.skeleton-card {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.registration-stage.is-loading .skeleton-card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+
+.skeleton-status {
+  margin-bottom: 14px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.skeleton-bar {
+  background: var(--surface-subtle);
+  border-radius: 8px;
+  animation: skeletonPulse 1400ms ease-in-out infinite;
+}
+
+.skeleton-heading {
+  height: 24px;
+  width: 58%;
+  margin-bottom: 10px;
+}
+
+.skeleton-copy {
+  height: 14px;
+  width: 78%;
+  margin-bottom: 24px;
+}
+
+.skeleton-field {
+  margin-bottom: 18px;
+}
+
+.skeleton-label {
+  height: 12px;
+  width: 30%;
+  margin-bottom: 8px;
+}
+
+.skeleton-input {
+  height: 44px;
+  width: 100%;
+  border-radius: var(--radius-control);
+}
+
+.skeleton-delay-1 .skeleton-bar {
+  animation-delay: 120ms;
+}
+
+.skeleton-delay-2 .skeleton-bar {
+  animation-delay: 240ms;
+}
+
+.skeleton-button {
+  height: 46px;
+  width: 100%;
+  margin-top: 8px;
+  border-radius: var(--radius-control);
+  animation-delay: 320ms;
+}
+
+@keyframes skeletonPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Task 2: Form card keyframe entrance (orientation on load, <= 600ms)
+   -------------------------------------------------------------------------- */
+.form-card {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 16px, 0) scale(0.985);
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.registration-stage.is-ready .form-card {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: cardEntrance 460ms var(--ease-out) both;
+}
+
+.registration-stage.is-ready .field-group {
+  animation: fieldEntrance 380ms var(--ease-out) both;
+}
+
+.registration-stage.is-ready .field-delay-1 {
+  animation-delay: 60ms;
+}
+
+.registration-stage.is-ready .field-delay-2 {
+  animation-delay: 120ms;
+}
+
+.registration-stage.is-ready .field-delay-3 {
+  animation-delay: 180ms;
+}
+
+@keyframes heroEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cardEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fieldEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.card-header {
+  margin-bottom: 22px;
+}
+
+.card-title {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.card-meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Task 1: Hover, focus & active transitions on form fields (no layout shift)
+   Focus highlight lives on a pseudo-element overlay whose opacity and
+   transform animate on the GPU compositor without changing borders or box size.
+   -------------------------------------------------------------------------- */
+.field-group {
+  margin-bottom: 18px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.field-shell {
+  position: relative;
+  border-radius: var(--radius-control);
+}
+
+.field-shell::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: calc(var(--radius-control) + 2px);
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.992);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.field-shell:hover::after {
+  opacity: 0.28;
+  transform: scale(1);
+}
+
+.field-shell:focus-within::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.field-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  outline: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.field-input:active {
+  transform: scale(0.995);
+}
+
+.field-select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.validation-note {
+  margin: 0 0 12px;
+  min-height: 20px;
+  font-size: 0.8125rem;
+  color: var(--error);
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.validation-note.is-shown {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* --------------------------------------------------------------------------
+   Task 1: Submit button hover, focus & active transitions (transform + opacity)
+   Uses a ::before hover sheen layer so even color darkening runs via opacity.
+   -------------------------------------------------------------------------- */
+.submit-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+.submit-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-hover);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.submit-btn::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: calc(var(--radius-control) - 2px);
+  border: 2px solid #ffffff;
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+.submit-btn-label {
+  position: relative;
+  z-index: 1;
+}
+
+.submit-btn:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.submit-btn:hover::before {
+  opacity: 1;
+}
+
+.submit-btn:focus-visible {
+  outline: none;
+  transform: translate3d(0, -1px, 0);
+}
+
+.submit-btn:focus-visible::after {
+  opacity: 0.92;
+  transform: scale(1);
+}
+
+.submit-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+  transition-duration: 90ms;
+}
+
+/* --------------------------------------------------------------------------
+   Task 3: Success message reveal (transform + opacity when .is-visible added)
+   -------------------------------------------------------------------------- */
+.success-card {
+  background: var(--success-surface);
+  border-color: var(--success-border);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 14px, 0) scale(0.97);
+  transition: transform 360ms var(--ease-out), opacity 300ms var(--ease-out);
+}
+
+.success-card.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.success-badge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--success);
+  color: #ffffff;
+  font-size: 1.375rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transform: scale(0.75);
+  opacity: 0;
+  transition: transform 380ms var(--ease-out) 90ms, opacity 260ms var(--ease-out) 90ms;
+}
+
+.success-card.is-visible .success-badge {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.success-title {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.success-copy {
+  margin: 0 auto 22px;
+  max-width: 36ch;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+.reset-btn {
+  appearance: none;
+  border: 1px solid var(--success-border);
+  background: #ffffff;
+  color: var(--success);
+  border-radius: var(--radius-control);
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translate3d(0, 0, 0);
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.reset-btn:hover {
+  transform: translate3d(0, -1px, 0);
+  opacity: 0.88;
+}
+
+.reset-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.98);
+}
+
+/* --------------------------------------------------------------------------
+   Task 4: Accessibility — respect prefers-reduced-motion: reduce
+   Also mirrored by .reduce-motion on <body> for quick in-page inspection.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .skeleton-bar {
+    opacity: 0.72;
+  }
+
+  .form-card,
+  .success-card,
+  .success-badge,
+  .submit-btn,
+  .submit-btn:hover,
+  .submit-btn:active,
+  .toolbar-btn:hover,
+  .toolbar-btn:active,
+  .reset-btn:hover,
+  .reset-btn:active {
+    transform: none !important;
+  }
+}
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+}
+
+body.reduce-motion .skeleton-bar {
+  opacity: 0.72;
+}
+
+body.reduce-motion .form-card,
+body.reduce-motion .success-card,
+body.reduce-motion .success-badge,
+body.reduce-motion .submit-btn,
+body.reduce-motion .submit-btn:hover,
+body.reduce-motion .submit-btn:active,
+body.reduce-motion .toolbar-btn:hover,
+body.reduce-motion .toolbar-btn:active,
+body.reduce-motion .reset-btn:hover,
+body.reduce-motion .reset-btn:active {
+  transform: none !important;
+}
